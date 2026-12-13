@@ -60,7 +60,7 @@ jobs:
           python3 - <<'PY'
           import pathlib, re
           allow = {'propext', 'Classical.choice', 'Quot.sound'}
-          for file, count in [('adapter.log', 5), ('bridge.log', 2), ('donor.log', 2)]:
+          for file, count in [('adapter.log', 10), ('bridge.log', 2), ('donor.log', 2)]:
               runs = re.findall(r'depends on axioms: \[([^]]*)\]', pathlib.Path(file).read_text())
               if len(runs) != count:
                   raise SystemExit(f"{file}: expected {count} axiom reports, got {runs}")
