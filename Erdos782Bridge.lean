@@ -281,16 +281,12 @@ constant where numerics stop.
 
 /-- Asymmetric cube ceiling: no `K1 × K2` square rectangle implies
 no signed Hilbert cube in dimension `(K1-1) + (K2-1)` or above. -/
-theorem no_cube_of_no_rectangle_asym (K1 K2 : ℕ)
+theorem no_cube_of_no_rectangle_asym (K1 K2 : ℕ) (hK1 : 1 ≤ K1) (hK2 : 1 ≤ K2)
     (hgrid : ∀ A B : Finset ℤ, K1 ≤ A.card → K2 ≤ B.card →
       (∀ a ∈ A, ∀ b ∈ B, IsSquare (a + b)) → False)
     {d : ℕ} (hd : (K1 - 1) + (K2 - 1) ≤ d)
     (a : ℤ) (b : Fin d → ℤ) (hn : ∀ i, b i ≠ 0)
     (hs : hilbertCube a b ⊆ {n : ℤ | IsSquare n}) : False := by
-  by_cases hK1 : K1 = 0
-  · exact hgrid ∅ ∅ (by simp [hK1]) (Nat.zero_le _) (fun x hx => absurd hx (by simp))
-  by_cases hK2 : K2 = 0
-  · exact hgrid ∅ ∅ (Nat.zero_le _) (by simp [hK2]) (fun x hx => absurd hx (by simp))
   let D1 := K1 - 1
   let D2 := K2 - 1
   change D1 + D2 ≤ d at hd
@@ -342,7 +338,7 @@ theorem cube_dim_ceiling (K : ℕ) (hK : 2 ≤ K)
     {d : ℕ} (a : ℤ) (b : Fin d → ℤ) (hn : ∀ i, b i ≠ 0)
     (hs : hilbertCube a b ⊆ {n : ℤ | IsSquare n}) : d + 3 ≤ 2 * K := by
   by_contra h
-  push_neg at h
+  have h' : 2 * K < d + 3 := Nat.lt_of_not_ge h
   exact no_cube_of_no_rectangle K (by omega) hgrid (by omega) a b hn hs
 
 /-- Quasi-progressions are monotone in length. -/
@@ -463,9 +459,9 @@ theorem qp_length_ceiling (K C k : ℕ) (hK : 2 ≤ K)
     (hk : ContainsQuasiProgression {n : ℕ | IsSquare n} C k) :
     k < (C + 1) ^ (K - 1) * (K - 1) + K := by
   by_contra h
-  push_neg at h
+  have h' : (C + 1) ^ (K - 1) * (K - 1) + K ≤ k := Nat.le_of_not_gt h
   exact no_qp_of_no_rectangle K C hK hrect
-    (containsQuasiProgression_mono h hk)
+    (containsQuasiProgression_mono h' hk)
 
 end Erdos782Bridge
 
