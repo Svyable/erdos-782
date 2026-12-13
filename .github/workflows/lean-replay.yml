@@ -61,8 +61,10 @@ jobs:
           import pathlib, re
           allow = {'propext', 'Classical.choice', 'Quot.sound'}
           for file, count in [('adapter.log', 10), ('bridge.log', 2), ('donor.log', 2)]:
-              runs = re.findall(r'depends on axioms: \[([^]]*)\]', pathlib.Path(file).read_text())
-              if len(runs) != count:
+              text = pathlib.Path(file).read_text()
+              runs = re.findall(r'depends on axioms: \[([^]]*)\]', text)
+              none_count = len(re.findall(r'does not depend on any axioms', text))
+              if len(runs) + none_count != count:
                   raise SystemExit(f"{file}: expected {count} axiom reports, got {runs}")
               for run in runs:
                   if not set(map(str.strip, run.split(','))) <= allow:
