@@ -41,17 +41,35 @@ exists (no `A, B` with `|A|, |B| ≥ K` and every `a + b` a square):
 `SquareGrid.integer_bound` to recover the exact FC negations
 (`no_square_qp_782`, `no_square_cube_782`) on the donor's definitions.
 
+Added 2026-12-13: asymmetric adapters (`no_cube_of_no_rectangle_asym`,
+`no_qp_of_no_rectangle_asym`: a `K1 × K2` rectangle obstruction gives
+cube dimension ceiling `(K1-1)+(K2-1)` and quasi-progression length
+ceiling `(C+1)^(K2-1)*(K1-1)+K2`), explicit ceiling corollaries
+(`cube_dim_ceiling`: `d + 3 ≤ 2K`; `qp_length_ceiling`), and adapter
+sharpness controls (equal generators attain `card_sums = d+1`;
+Eulerian de Bruijn circuits attain the pigeonhole bound; `2 × 2`
+rectangle forces `K ≥ 3`; `2 × 14` asymmetric rectangle). The
+adapters are sharp for the information they use — numerics are
+blocked only by `K` itself.
+
 **Residual, exactly:** `K` is not computed, so these are quantitative
 adapters, not numerically explicit bounds on the maximum dimension or
 length. The square-rectangle bound itself is imported from the donor, not
-re-proved here.
+re-proved here. [`K-EXTRACTION.md`](K-EXTRACTION.md) traces the exact
+formula `K ≤ 1 + 8*(D + N_B + 16)` in the donor argument: the
+exceptional degree `D = exceptionalDegree 7 2048 1411200` is explicit
+(closed form, tower-sized), but `N_B = #{q ∈ ℚ : logHeight₁ q ≤ 18C}`
+depends on the uniform-forms constant `C`, which the donor interface
+explicitly does not control. That constant is the exact wall.
 
 ## Next flip
 
-1. Extract an explicit `K` from the uniform-forms / `SquareGrid` argument,
-   turning `2(K−1)` and `(K−1)(C+1)^(K−1)+K` into numeric ceilings.
-2. Sharpen the adapters (the cube split wastes the diagonal; the
-   quasi-progression colouring ignores gap correlations).
+1. Lean-formalize the degree bookkeeping `K ≤ 1 + 8*(D + N_B + 16)`
+   against the donor closure, with `N_B` as a named cardinal.
+2. Bound `C` at the specific parameters `(Coord, Frame, Cell)`,
+   `E = 1411200`, `u = 1`, field ℚ — or bypass it with a direct
+   height bound for square rectangles. Any explicit `C`/`B`/`N_B`
+   bound turns the ceilings numeric via `K-EXTRACTION.md`.
 3. Independent replay of the donor closure at the pinned commit, then a
    Palomar-packaging decision (Sven's click; nothing submitted).
 
@@ -62,7 +80,7 @@ checks out the Apache-2.0 donor `peilinliu66-dev/jsp-000737-lean` at
 `b9d5d0840dff05ca21088735f99836291af8c8a6` (Lean v4.34.1, Mathlib
 `d13f23b723b8a846827a245b89c10fc7d3f11612`), builds `JSP642`, then compiles
 `Erdos782Bridge.lean`, `VerifyBridge782.lean`, and the donor's
-`Verify782.lean` with `-DwarningAsError=true`, auditing that all nine
+`Verify782.lean` with `-DwarningAsError=true`, auditing that all fourteen
 `#print axioms` reports list only `propext`, `Classical.choice`,
 `Quot.sound`. Zero `sorry`.
 
@@ -71,9 +89,9 @@ The standalone adapter also passed Lean 4.33.1 / Mathlib
 extraction (PR #169 record).
 
 Finite controls: `python3 check.py` and `python3 -O check.py` cover
-55,987 signed vectors, 1,116 exact-threshold gap sequences, and
-zero-generator / below-threshold falsifier controls. Controls are
-independent checks, not proofs.
+55,987 signed vectors, 1,116 exact-threshold gap sequences,
+zero-generator / below-threshold falsifier controls, and the adapter
+sharpness controls above. Controls are independent checks, not proofs.
 
 ## Provenance and credit
 

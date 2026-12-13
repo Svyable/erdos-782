@@ -262,3 +262,211 @@ end Erdos782Bridge
 #print axioms Erdos782Bridge.no_qp_of_no_rectangle
 #print axioms Erdos782Bridge.not_erdos_782_i_of_squareGrid
 
+namespace Erdos782Bridge
+
+/-!
+## Asymmetric adapters and explicit ceilings
+
+The donor supplies a square `K × K` rectangle obstruction, but the
+adapters only use a `K1 × K2` rectangle: `K1 - 1` cube directions on
+one side and `K2 - 1` on the other, resp. `K1` quasi-progression
+starts sharing a window of `K2 - 1` excess gaps.  Both bounds are
+sharp for the information used: equal generators attain
+`card_sums = d + 1`, and an Eulerian circuit in the de Bruijn graph
+attains the pigeonhole bound for gap sequences (see `check.py`).
+Hence no adapter sharpening can substitute for an explicit `K`;
+see `K-EXTRACTION.md` for the exact formula and the uncontrolled
+constant where numerics stop.
+-/
+
+/-- Asymmetric cube ceiling: no `K1 × K2` square rectangle implies
+no signed Hilbert cube in dimension `(K1-1) + (K2-1)` or above. -/
+theorem no_cube_of_no_rectangle_asym (K1 K2 : ℕ) (hK1 : 1 ≤ K1) (hK2 : 1 ≤ K2)
+    (hgrid : ∀ A B : Finset ℤ, K1 ≤ A.card → K2 ≤ B.card →
+      (∀ a ∈ A, ∀ b ∈ B, IsSquare (a + b)) → False)
+    {d : ℕ} (hd : (K1 - 1) + (K2 - 1) ≤ d)
+    (a : ℤ) (b : Fin d → ℤ) (hn : ∀ i, b i ≠ 0)
+    (hs : hilbertCube a b ⊆ {n : ℤ | IsSquare n}) : False := by
+  let D1 := K1 - 1
+  let D2 := K2 - 1
+  change D1 + D2 ≤ d at hd
+  let l : Fin D1 ↪ Fin d :=
+    ⟨fun i => ⟨i.val, by omega⟩, fun _ _ h => Fin.ext (congrArg (fun i : Fin d => i.val) h)⟩
+  let r : Fin D2 ↪ Fin d :=
+    ⟨fun i => ⟨D1 + i.val, by omega⟩, fun i j h => by
+      apply Fin.ext
+      have hh : D1 + i.val = D1 + j.val := congrArg (fun i : Fin d => i.val) h
+      omega⟩
+  let L := univ.map l
+  let R := univ.map r
+  have hL : L.card = D1 := by simp [L]
+  have hR : R.card = D2 := by simp [R]
+  have hdis : Disjoint L R := by
+    rw [Finset.disjoint_left]
+    intro i hi hj
+    obtain ⟨s, _, rfl⟩ := mem_map.mp hi
+    obtain ⟨t, _, ht⟩ := mem_map.mp hj
+    have he : D1 + t.val = s.val := congrArg (fun i : Fin d => i.val) ht
+    omega
+  let e : ℤ ↪ ℤ := ⟨fun z => a + z, fun x y h => by
+    change a + x = a + y at h
+    omega⟩
+  apply hgrid ((sums b L).map e) (sums b R)
+  · rw [card_map]
+    have := card_sums b L hn
+    dsimp [D1] at *
+    omega
+  · have := card_sums b R hn
+    dsimp [D2] at *
+    omega
+  intro x hx y hy
+  obtain ⟨z, hz, rfl⟩ := mem_map.mp hx
+  obtain ⟨u, hu, rfl⟩ := mem_sums.mp hz
+  obtain ⟨v, hv, rfl⟩ := mem_sums.mp hy
+  apply hs
+  refine ⟨u ∪ v, ?_⟩
+  have hd : Disjoint u v := disjoint_of_subset_left hu (disjoint_of_subset_right hv hdis)
+  change a + (∑ i ∈ u, b i) + (∑ i ∈ v, b i) = a + ∑ i ∈ u ∪ v, b i
+  rw [sum_union hd, add_assoc]
+
+/-- Dimension ceiling in explicit form: a signed Hilbert cube in
+the squares has `d + 3 ≤ 2K` whenever no `K × K` square rectangle
+exists (`K ≥ 2`). -/
+theorem cube_dim_ceiling (K : ℕ) (hK : 2 ≤ K)
+    (hgrid : ∀ A B : Finset ℤ, K ≤ A.card → K ≤ B.card →
+      (∀ a ∈ A, ∀ b ∈ B, IsSquare (a + b)) → False)
+    {d : ℕ} (a : ℤ) (b : Fin d → ℤ) (hn : ∀ i, b i ≠ 0)
+    (hs : hilbertCube a b ⊆ {n : ℤ | IsSquare n}) : d + 3 ≤ 2 * K := by
+  by_contra h
+  have h' : 2 * K < d + 3 := Nat.lt_of_not_ge h
+  exact no_cube_of_no_rectangle K (by omega) hgrid (by omega) a b hn hs
+
+/-- Quasi-progressions are monotone in length. -/
+theorem containsQuasiProgression_mono {C k k' : ℕ} (h : k' ≤ k)
+    (hk : ContainsQuasiProgression {n : ℕ | IsSquare n} C k) :
+    ContainsQuasiProgression {n : ℕ | IsSquare n} C k' := by
+  obtain ⟨x, d, hd, hsq, hstep⟩ := hk
+  exact ⟨x, d, hd, fun i hi => hsq i (lt_of_lt_of_le hi h),
+    fun i hi => hstep i (lt_of_lt_of_le hi h)⟩
+
+/-- Asymmetric quasi-progression ceiling: no `K1 × K2` square
+rectangle implies no square quasi-progression at gap spread `C`
+of length `(C+1)^(K2-1) * (K1-1) + K2`. -/
+theorem no_qp_of_no_rectangle_asym (K1 K2 C : ℕ) (hK1 : 1 ≤ K1) (hK2 : 1 ≤ K2)
+    (hrect : ∀ A B : Finset ℤ, K1 ≤ A.card → K2 ≤ B.card →
+      (∀ a ∈ A, ∀ b ∈ B, IsSquare (a + b)) → False) :
+    ¬ ContainsQuasiProgression {n : ℕ | IsSquare n} C
+      ((C + 1) ^ (K2 - 1) * (K1 - 1) + K2) := by
+  classical
+  let P := Fin (K2 - 1) → Fin (C + 1)
+  let m := Fintype.card P * (K1 - 1) + 1
+  have hm : m + (K2 - 1) = (C + 1) ^ (K2 - 1) * (K1 - 1) + K2 := by
+    simp only [m, P, Fintype.card_fun, Fintype.card_fin]
+    omega
+  rw [← hm]
+  rintro ⟨x, d, hd, hsq, hstep⟩
+  have hb (i j : ℕ) (hij : i + j < m + (K2 - 1)) :
+      x i + j * d ≤ x (i + j) ∧ x (i + j) ≤ x i + j * d + j * C := by
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      obtain ⟨hl, hu⟩ := ih (by omega)
+      obtain ⟨hl', hu'⟩ := hstep (i + j) (by omega)
+      simp only [Nat.succ_mul, ← Nat.add_assoc]
+      omega
+  have hincr (i j : ℕ) (hij : i < j) (hj : j < m + (K2 - 1)) : x i < x j := by
+    have he : i + (j - i) = j := by omega
+    have hh := (hb i (j - i) (by rw [he]; exact hj)).1
+    rw [he] at hh
+    have hp : 0 < (j - i) * d := Nat.mul_pos (by omega) hd
+    omega
+  let pat (i : Fin m) : P := fun j =>
+    ⟨(x (i.val + j.val + 1) - (x (i.val + j.val) + d)) % (C + 1),
+      Nat.mod_lt _ (by omega)⟩
+  have step (i : Fin m) (j : Fin (K2 - 1)) :
+      x (i.val + j.val + 1) = x (i.val + j.val) + d + (pat i j).val := by
+    have hh := hstep (i.val + j.val) (by omega)
+    dsimp [pat]
+    rw [Nat.mod_eq_of_lt (by omega : x (i.val + j.val + 1) - (x (i.val + j.val) + d) < C + 1)]
+    omega
+  obtain ⟨p, hp⟩ := Fintype.exists_lt_card_fiber_of_mul_lt_card (f := pat) (n := K1 - 1) (by
+    rw [Fintype.card_fin]
+    exact Nat.lt_succ_self _)
+  let I := (univ : Finset (Fin m)).filter (fun i => pat i = p)
+  have hc : K1 ≤ I.card := by
+    have hp' : K1 - 1 < I.card := by simpa [I] using hp
+    omega
+  have hi : Function.Injective (fun i : Fin m => (x i.val : ℤ)) := by
+    intro i j h
+    apply Fin.ext
+    have he : x i.val = x j.val := by exact_mod_cast (show (x i.val : ℤ) = x j.val from h)
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hij | hji
+    · have hh := hincr i.val j.val hij (by omega)
+      omega
+    · have hh := hincr j.val i.val hji (by omega)
+      omega
+  obtain ⟨i₀, hi₀⟩ : I.Nonempty := card_pos.mp (by omega)
+  have hp₀ : pat i₀ = p := (mem_filter.mp hi₀).2
+  let offset (j : Fin K2) : ℕ := x (i₀.val + j.val) - x i₀.val
+  have decomp' (i : Fin m) (he : pat i = p) (j : ℕ) (hj : j < K2) :
+      x i.val + (x (i₀.val + j) - x i₀.val) = x (i.val + j) := by
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      have hh := ih (by omega)
+      let k : Fin (K2 - 1) := ⟨j, by omega⟩
+      have hs := step i k
+      have ht := step i₀ k
+      rw [he] at hs
+      rw [hp₀] at ht
+      dsimp [k] at hs ht
+      have hlow := (hb i₀.val j (by omega)).1
+      simp only [← Nat.add_assoc]
+      omega
+  have decomp (i : Fin m) (he : pat i = p) (j : Fin K2) :
+      x i.val + offset j = x (i.val + j.val) := decomp' i he j.val j.isLt
+  have hj : Function.Injective (fun j : Fin K2 => (offset j : ℤ)) := by
+    intro j t h
+    apply Fin.ext
+    have he : offset j = offset t := by exact_mod_cast (show (offset j : ℤ) = offset t from h)
+    have hdj := decomp i₀ hp₀ j
+    have hdt := decomp i₀ hp₀ t
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hjt | htj
+    · have hh := hincr (i₀.val+j.val) (i₀.val+t.val) (by omega) (by omega)
+      omega
+    · have hh := hincr (i₀.val+t.val) (i₀.val+j.val) (by omega) (by omega)
+      omega
+  apply hrect (I.image (fun i => (x i.val : ℤ))) (univ.image (fun j : Fin K2 => (offset j : ℤ)))
+  · rwa [card_image_of_injective _ hi]
+  · rw [card_image_of_injective _ hj, card_univ, Fintype.card_fin]
+  intro u hu v hv
+  obtain ⟨i, hi, rfl⟩ := mem_image.mp hu
+  obtain ⟨j, _, rfl⟩ := mem_image.mp hv
+  have hh := decomp i (mem_filter.mp hi).2 j
+  obtain ⟨z, hz⟩ := hsq (i.val + j.val) (by omega)
+  refine ⟨(z : ℤ), ?_⟩
+  exact_mod_cast (hh.trans hz)
+
+
+/-- Length ceiling in explicit form: a square quasi-progression at
+gap spread `C` has length `< (C+1)^(K-1) * (K-1) + K` whenever no
+`K × K` square rectangle exists (`K ≥ 2`). -/
+theorem qp_length_ceiling (K C k : ℕ) (hK : 2 ≤ K)
+    (hrect : ∀ A B : Finset ℤ, K ≤ A.card → K ≤ B.card →
+      (∀ a ∈ A, ∀ b ∈ B, IsSquare (a + b)) → False)
+    (hk : ContainsQuasiProgression {n : ℕ | IsSquare n} C k) :
+    k < (C + 1) ^ (K - 1) * (K - 1) + K := by
+  by_contra h
+  have h' : (C + 1) ^ (K - 1) * (K - 1) + K ≤ k := Nat.le_of_not_gt h
+  exact no_qp_of_no_rectangle K C hK hrect
+    (containsQuasiProgression_mono h' hk)
+
+end Erdos782Bridge
+
+#print axioms Erdos782Bridge.no_cube_of_no_rectangle_asym
+#print axioms Erdos782Bridge.cube_dim_ceiling
+#print axioms Erdos782Bridge.containsQuasiProgression_mono
+#print axioms Erdos782Bridge.no_qp_of_no_rectangle_asym
+#print axioms Erdos782Bridge.qp_length_ceiling
