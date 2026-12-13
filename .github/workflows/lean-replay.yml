@@ -1,0 +1,71 @@
+name: Erdős 782 Lean replay
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
+          sh /tmp/elan-init.sh -y --default-toolchain leanprover/lean4:v4.34.1
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Replay controls
+        run: |
+          python3 check.py
+          python3 -O check.py
+      - name: Pin and replay the full dependency closure
+        run: |
+          set -euo pipefail
+          src="$GITHUB_WORKSPACE"
+          work="$RUNNER_TEMP/erdos782-donor"
+          git init -q "$work"
+          cd "$work"
+          git fetch --depth=1 https://github.com/peilinliu66-dev/jsp-000737-lean.git b9d5d0840dff05ca21088735f99836291af8c8a6
+          git checkout --detach FETCH_HEAD
+          cp "$src/Erdos782Bridge.lean" "$src/VerifyBridge782.lean" .
+          python3 - <<'PY'
+          import pathlib, re
+          seen, mathlib = set(), set()
+          def visit(mod):
+              if mod in seen:
+                  return
+              seen.add(mod)
+              path = pathlib.Path(mod.replace('.', '/') + '.lean')
+              if not path.is_file():
+                  if mod.startswith('Mathlib.'):
+                      mathlib.add(mod)
+                  return
+              for m in re.finditer(r'(?m)^(?:(?:public|private|meta) )*import +([\w.]+)', path.read_text()):
+                  visit(m[1])
+          visit("VerifyBridge782")
+          pathlib.Path("replay-imports.txt").write_text('\n'.join(sorted(mathlib)) + '\n')
+          PY
+          xargs lake exe cache get < replay-imports.txt
+          lake build +JSP642:olean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/Erdos782Bridge.olean Erdos782Bridge.lean | tee adapter.log
+          lake env lean -DwarningAsError=true VerifyBridge782.lean | tee bridge.log
+          lake env lean -DwarningAsError=true Verify782.lean | tee donor.log
+          python3 - <<'PY'
+          import pathlib, re
+          allow = {'propext', 'Classical.choice', 'Quot.sound'}
+          for file, count in [('adapter.log', 5), ('bridge.log', 2), ('donor.log', 2)]:
+              runs = re.findall(r'depends on axioms: \[([^]]*)\]', pathlib.Path(file).read_text())
+              if len(runs) != count:
+                  raise SystemExit(f"{file}: expected {count} axiom reports, got {runs}")
+              for run in runs:
+                  if not set(map(str.strip, run.split(','))) <= allow:
+                      raise SystemExit(f"{file}: non-standard axioms {run}")
+          print("axiom audit passed: standard axioms only")
+          PY
