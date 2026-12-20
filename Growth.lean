@@ -1,4 +1,5 @@
 import Erdos782Bridge
+import FourSquares782
 
 /-!
 # Rounded growth for signed cubes and a rectangle transfer
@@ -6,7 +7,7 @@ import Erdos782Bridge
 The progression-free growth argument is due to Dietmann and Elsholtz,
 *Hilbert cubes in progression-free sets* and *Hilbert cubes in arithmetic sets*.
 We count the new endpoints directly and retain the rounding at every step.
-The square specialization takes Fermat's four-squares theorem as a premise.
+The square specialization uses a replayed descent and handles either sign.
 -/
 
 open Finset
@@ -125,12 +126,12 @@ theorem no_cube_freeFour {P : ℤ → Prop} (hf : FreeFour P)
 
 /-- At side 100 the old threshold was 198. Eleven directions force 140
 points and ten force 93, so 22 directions suffice. -/
-theorem square_example (hf : FreeFour (fun x : ℤ => IsSquare x))
+theorem square_example
     (hgrid : ∀ A B : Finset ℤ, 100 ≤ A.card → 100 ≤ B.card →
       (∀ x ∈ A, ∀ y ∈ B, IsSquare (x+y)) → False)
     {d : ℕ} (hd : 22 ≤ d) (a : ℤ) (b : Fin d → ℤ) (hn : ∀ i, b i ≠ 0)
     (hs : hilbertCube a b ⊆ {x : ℤ | IsSquare x}) : False :=
-  no_cube_freeFour hf (m := 11) (n := 11) (by decide) (by decide) hgrid hd a b hn hs
+  no_cube_freeFour (P := fun x : ℤ => IsSquare x) FourSquares782.signed (m := 11) (n := 11) (by decide) (by decide) hgrid hd a b hn hs
 
 end Erdos782Bridge
 
