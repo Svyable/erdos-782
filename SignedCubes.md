@@ -32,3 +32,11 @@ The four-square descent is adapted from [Tomasz Hoogendijk's Codex experiment](h
 under Apache-2.0, following van der Poorten. We omit the FC wrapper and prove
 the signed transport. Peilin Liu's JSP642 supplies the separate qualitative
 resolution. The development is AI-assisted and makes no priority claim.
+
+## Formal Conjectures corollary
+
+Dietmann.lean derives the exact Dietmann–Elsholtz quantifiers from the
+uniform square-grid theorem in JSP642. In fact every envelope tending to
+infinity eventually dominates every signed square-cube dimension.
+This argument gives no numerical threshold. The parallel-edge theorem
+above is independent of JSP642.
