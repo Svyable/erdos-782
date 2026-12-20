@@ -62,7 +62,7 @@ theorem card_sums_freeFour {ι : Type*} [DecidableEq ι] {P : ℤ → Prop}
       exact mem_sums.mpr ⟨t, fun _ hi => mem_insert_of_mem (ht hi), rfl⟩
     have step (x : ℤ) (hx : x ∈ sums b s) : x + b a ∈ sums b (insert a s) := by
       obtain ⟨t,ht,rfl⟩ := mem_sums.mp hx
-      refine mem_sums.mpr ⟨insert a t, insert_subset_insert ht, ?_⟩
+      refine mem_sums.mpr ⟨insert a t, insert_subset_insert a ht, ?_⟩
       rw [sum_insert (fun h => ha (ht h)), add_comm]
     have := endpoint_growth hf _ _ _ (hn a) sub step good
     have old := ih (fun x hx => good x (sub hx))
