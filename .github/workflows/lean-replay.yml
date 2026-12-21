@@ -23,6 +23,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Replay controls
         run: |
+          python3 -O check_greedy.py
           python3 check.py
           python3 -O check.py
           python3 -O check_edges.py
