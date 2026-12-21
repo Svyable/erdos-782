@@ -23,6 +23,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Replay controls
         run: |
+          python3 -O check_greedy.py
           python3 check.py
           python3 -O check.py
           python3 -O check_edges.py
@@ -35,7 +36,7 @@ jobs:
           cd "$work"
           git fetch --depth=1 https://github.com/peilinliu66-dev/jsp-000737-lean.git b9d5d0840dff05ca21088735f99836291af8c8a6
           git checkout --detach FETCH_HEAD
-          cp "$src/Dietmann.lean" "$src/Edges.lean" "$src/FourSquares782.lean" "$src/Growth.lean" "$src/Erdos782Bridge.lean" "$src/VerifyBridge782.lean" .
+          cp "$src/Greedy782.lean" "$src/Dietmann.lean" "$src/Edges.lean" "$src/FourSquares782.lean" "$src/Growth.lean" "$src/Erdos782Bridge.lean" "$src/VerifyBridge782.lean" .
           python3 - <<'PY'
           import pathlib, re
           seen, mathlib = set(), set()
@@ -51,6 +52,7 @@ jobs:
               for m in re.finditer(r'(?m)^(?:(?:public|private|meta) )*import +([\w.]+)', path.read_text()):
                   visit(m[1])
           visit("VerifyBridge782")
+          visit("Greedy782")
           visit("Edges")
           visit("Dietmann")
           pathlib.Path("replay-imports.txt").write_text('\n'.join(sorted(mathlib)) + '\n')
@@ -58,6 +60,7 @@ jobs:
           xargs lake exe cache get < replay-imports.txt
           mkdir -p .lake/build/lib/lean
           lake env lean -DwarningAsError=true -o .lake/build/lib/lean/Erdos782Bridge.olean Erdos782Bridge.lean | tee adapter.log
+          lake env lean -DwarningAsError=true Greedy782.lean | tee greedy.log
           lake env lean -o .lake/build/lib/lean/FourSquares782.olean FourSquares782.lean | tee descent.log
           lake env lean -DwarningAsError=true -o .lake/build/lib/lean/Growth.olean Growth.lean | tee growth.log
           lake env lean -DwarningAsError=true Edges.lean | tee edges.log
@@ -68,7 +71,7 @@ jobs:
           python3 - <<'PY'
           import pathlib, re
           allow = {'propext', 'Classical.choice', 'Quot.sound'}
-          for file, count in [('dietmann.log', 2), ('edges.log', 2), ('descent.log', 1), ('growth.log', 5), ('adapter.log', 10), ('bridge.log', 2), ('donor.log', 2)]:
+          for file, count in [('greedy.log', 2), ('dietmann.log', 2), ('edges.log', 2), ('descent.log', 1), ('growth.log', 5), ('adapter.log', 10), ('bridge.log', 2), ('donor.log', 2)]:
               text = pathlib.Path(file).read_text()
               runs = re.findall(r'depends on axioms: \[([^]]*)\]', text)
               none_count = len(re.findall(r'does not depend on any axioms', text))
