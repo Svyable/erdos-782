@@ -89,8 +89,7 @@ theorem smallGap_iff (w k : ℕ) :
     refine ⟨fun i => greedyRoot w i ^ 2, w + 1, by omega, by omega,
       fun i _ => ⟨greedyRoot w i, pow_two _⟩, ?_⟩
     intro i hi
-    rw [show greedyRoot w (i+1) = Nat.sqrt (greedyRoot w i ^ 2 + w) + 1 from rfl]
-    exact greedyStep w _ ((mono (show i ≤ k by omega)).trans hk)
+    exact greedyStep w (greedyRoot w i) ((mono (show i ≤ k by omega)).trans hk)
 
 /-- Failure of the test forces every FC witness into the large-gap regime. -/
 theorem largeGap_of_failure (w k : ℕ) (hf : w + 1 < greedyRoot w k)
