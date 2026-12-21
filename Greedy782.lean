@@ -84,12 +84,12 @@ theorem smallGap_iff (w k : ℕ) :
     have mono : Monotone (greedyRoot w) := by
       apply monotone_nat_of_le_succ
       intro i
-      rw [greedyRoot w (i+1)]
+      rw [show greedyRoot w (i+1) = Nat.sqrt (greedyRoot w i ^ 2 + w) + 1 from rfl]
       exact le_trans (Nat.le_sqrt'.2 (Nat.le_add_right _ _)) (Nat.le_succ _)
     refine ⟨fun i => greedyRoot w i ^ 2, w + 1, by omega, by omega,
       fun i _ => ⟨greedyRoot w i, pow_two _⟩, ?_⟩
     intro i hi
-    rw [greedyRoot w (i+1)]
+    rw [show greedyRoot w (i+1) = Nat.sqrt (greedyRoot w i ^ 2 + w) + 1 from rfl]
     exact greedyStep w _ ((mono (show i ≤ k by omega)).trans hk)
 
 /-- Failure of the test forces every FC witness into the large-gap regime. -/
@@ -100,6 +100,17 @@ theorem largeGap_of_failure (w k : ℕ) (hf : w + 1 < greedyRoot w k)
   obtain ⟨x,d,hd,hs,hg⟩ := hp
   refine ⟨x,d,?_,hs,hg⟩
   exact lt_of_not_ge fun h => (not_le_of_gt hf) ((smallGap_iff w k).mp ⟨x,d,hd,h,hs,hg⟩)
+
+-- The restriction matters. At C = 2 the gaps 9, 7, 9 beat the small-gap maximum.
+example : ¬ SmallGap 2 4 := by
+  exact fun h => (by decide : ¬ greedyRoot 0 2 ≤ 1) ((smallGap_iff 0 2).mp h)
+
+example : ContainsQuasiProgression {n : ℕ | IsSquare n} 2 4 := by
+  let r : ℕ → ℕ := fun i => if i = 0 then 0 else i + 2
+  refine ⟨fun i => r i * r i, 7, by decide, fun i _ => ⟨r i, rfl⟩, ?_⟩
+  intro i hi
+  have : i = 0 ∨ i = 1 ∨ i = 2 := by omega
+  rcases this with rfl | rfl | rfl <;> simp [r]
 
 end Erdos782Bridge
 
